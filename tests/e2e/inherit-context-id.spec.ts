@@ -61,6 +61,11 @@ class InheritedContextController {
     private readonly state: RequestScopedState,
   ) {}
 
+  @OnEvent('inherit.controller', { suppressErrors: false })
+  onControllerEvent() {
+    return this;
+  }
+
   async inherit(request: unknown) {
     await this.eventEmitter.emitAsync('inherit.http', request);
     return {
@@ -100,6 +105,23 @@ describe('EventEmitterModule - inheritRequestContextId', () => {
     const controller = await app.resolve(InheritedContextController, contextId);
     return controller.inherit(request);
   }
+
+  it('resolves a controller listener in the inherited request context', async () => {
+    const app = await createHttpApp(true);
+    try {
+      const contextId = createContextId();
+      const request = { [REQUEST_CONTEXT_ID]: contextId };
+      app.registerRequestByContextId(request, contextId);
+      const expected = await app.resolve(InheritedContextController, contextId);
+
+      const [listener] = await app
+        .get(EventEmitter2)
+        .emitAsync('inherit.controller', request);
+      expect(listener).toBe(expected);
+    } finally {
+      await app.close();
+    }
+  });
 
   it('default (false): wraps request in EventPayloadHost', async () => {
     const moduleRef = await Test.createTestingModule({

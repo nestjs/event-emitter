@@ -75,10 +75,9 @@ export class EventSubscribersLoader
           .getAllMethodNames(prototype)
           .forEach(methodKey =>
             this.subscribeToEventIfListener(
-              instance,
+              wrapper,
               methodKey,
               isRequestScoped,
-              wrapper.host as Module,
               subscriptions,
             ),
           );
@@ -87,12 +86,12 @@ export class EventSubscribersLoader
   }
 
   private subscribeToEventIfListener(
-    instance: Record<string, any>,
+    wrapper: InstanceWrapper,
     methodKey: string,
     isRequestScoped: boolean,
-    moduleRef: Module,
     subscriptions: EventSubscription[],
   ) {
+    const { instance } = wrapper;
     const eventListenerMetadatas =
       this.metadataAccessor.getEventHandlerMetadata(instance[methodKey]);
     if (!eventListenerMetadatas) {
@@ -111,10 +110,9 @@ export class EventSubscribersLoader
           if (isRequestScoped) {
             this.registerRequestScopedListener({
               event,
-              eventListenerInstance: instance,
+              wrapper,
               listenerMethod,
               listenerMethodKey: methodKey,
-              moduleRef,
               options,
             });
             return;
@@ -195,19 +193,17 @@ export class EventSubscribersLoader
   private registerRequestScopedListener(eventListenerContext: {
     listenerMethod: EventEmitter2['on'];
     event: string | symbol | (string | symbol)[];
-    eventListenerInstance: Record<string, any>;
-    moduleRef: Module;
+    wrapper: InstanceWrapper;
     listenerMethodKey: string;
     options?: OnEventOptions;
   }) {
-    const {
-      listenerMethod,
-      event,
-      eventListenerInstance,
-      moduleRef,
-      listenerMethodKey,
-      options,
-    } = eventListenerContext;
+    const { listenerMethod, event, wrapper, listenerMethodKey, options } =
+      eventListenerContext;
+    const moduleRef = wrapper.host as Module;
+    const collection =
+      moduleRef.controllers.get(wrapper.token) === wrapper
+        ? moduleRef.controllers
+        : moduleRef.providers;
 
     listenerMethod(
       event,
@@ -228,10 +224,11 @@ export class EventSubscribersLoader
         let contextInstance: Record<string, (...args: unknown[]) => unknown>;
         try {
           contextInstance = await this.injector.loadPerContext(
-            eventListenerInstance,
+            wrapper.instance,
             moduleRef,
-            moduleRef.providers,
+            collection,
             contextId,
+            wrapper,
           );
         } catch (e) {
           if (!(options?.suppressErrors ?? true)) {
