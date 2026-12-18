@@ -1,9 +1,13 @@
 import { vi } from 'vitest';
-import { INestApplication, Logger } from '@nestjs/common';
+import { INestApplication, Injectable, Logger } from '@nestjs/common';
 import { ContextIdFactory, createContextId } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { EventEmitter2 } from 'eventemitter2';
-import { EventEmitterReadinessWatcher } from '../../lib/index.js';
+import {
+  EventEmitterModule,
+  EventEmitterReadinessWatcher,
+  OnEvent,
+} from '../../lib/index.js';
 import { AppModule } from '../src/app.module.js';
 import {
   TEST_EVENT_MULTIPLE_PAYLOAD,
@@ -62,6 +66,37 @@ describe('EventEmitterModule - e2e', () => {
 
     expect(eventSpy).toHaveBeenCalledTimes(1);
     eventSpy.mockRestore();
+  });
+
+  it(`a provider whose instance a factory provider returns should receive an event only once`, async () => {
+    @Injectable()
+    class PickedConsumer {
+      calls = 0;
+
+      @OnEvent('picked')
+      onPicked() {
+        this.calls++;
+      }
+    }
+
+    const module = await Test.createTestingModule({
+      imports: [EventEmitterModule.forRoot()],
+      providers: [
+        PickedConsumer,
+        {
+          provide: 'PICKED',
+          useFactory: (consumer: PickedConsumer) => consumer,
+          inject: [PickedConsumer],
+        },
+      ],
+    }).compile();
+    const pickedApp = module.createNestApplication();
+    await pickedApp.init();
+
+    pickedApp.get(EventEmitter2).emit('picked');
+
+    expect(pickedApp.get(PickedConsumer).calls).toBe(1);
+    await pickedApp.close();
   });
 
   it(`event subscribers are separate per each app instance`, async () => {

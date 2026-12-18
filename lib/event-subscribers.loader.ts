@@ -65,10 +65,16 @@ export class EventSubscribersLoader
     const subscriptions: EventSubscription[] = [];
     const providers = this.discoveryService.getProviders();
     const controllers = this.discoveryService.getControllers();
+    // A factory provider can return another provider's instance: scan each instance once.
+    const scanned = new Set<object>();
     [...providers, ...controllers]
       .filter(wrapper => wrapper.instance && !wrapper.isAlias)
       .forEach((wrapper: InstanceWrapper) => {
         const { instance } = wrapper;
+        if (scanned.has(instance)) {
+          return;
+        }
+        scanned.add(instance);
         const prototype = Object.getPrototypeOf(instance) || {};
         const isRequestScoped = !wrapper.isDependencyTreeStatic();
         this.metadataScanner
