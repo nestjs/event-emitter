@@ -281,11 +281,8 @@ export class EventSubscribersLoader
    * error would escape even though suppressErrors is on.
    */
   private logSuppressedError(error: unknown) {
-    if (error instanceof Error) {
-      this.logger.error(error.message, error.stack);
-    } else {
-      this.logger.error(String(error));
-    }
+    const e = error as Partial<Error> | null | undefined;
+    this.logger.error(e?.message ?? String(error), e?.stack);
   }
 
   private async wrapFunctionInTryCatchBlocks(

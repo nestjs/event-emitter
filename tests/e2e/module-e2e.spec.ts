@@ -254,6 +254,23 @@ describe('EventEmitterModule - e2e', () => {
     expect(eventsConsumerRef.errorHandlingCalls).toEqual(1);
   });
 
+  it('should log message and stack of an error-like value thrown by a provider', async () => {
+    await app.init();
+    const errorSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation();
+
+    try {
+      await app
+        .get(EventEmitter2)
+        .emitAsync('error-handling-suppressed-error-like.provider');
+    } finally {
+      expect(errorSpy).toHaveBeenCalledWith(
+        'error-like message',
+        'error-like stack',
+      );
+      errorSpy.mockRestore();
+    }
+  });
+
   it('should be able to gracefully recover when an unexpected error occurs from request scoped', async () => {
     await app.init();
 

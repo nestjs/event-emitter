@@ -38,6 +38,14 @@ export class EventsProviderConsumer {
     throw null;
   }
 
+  @OnEvent('error-handling-suppressed-error-like.provider', {
+    suppressErrors: true,
+  })
+  onErrorHandlingSuppressedErrorLikeEvent() {
+    this.errorHandlingCalls++;
+    throw { message: 'error-like message', stack: 'error-like stack' };
+  }
+
   @OnEvent('error-throwing.provider', { suppressErrors: false })
   onErrorThrowingEvent() {
     throw new Error('This is a test error');
