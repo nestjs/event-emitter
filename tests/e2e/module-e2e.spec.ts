@@ -243,6 +243,17 @@ describe('EventEmitterModule - e2e', () => {
     expect(result).toBeTruthy();
   });
 
+  it('should suppress a non-Error value thrown by a provider when suppressErrors is true', async () => {
+    const eventsConsumerRef = app.get(EventsProviderConsumer);
+    await app.init();
+
+    const emitter = app.get(EventEmitter2);
+    await expect(
+      emitter.emitAsync('error-handling-suppressed-non-error.provider'),
+    ).resolves.toBeDefined();
+    expect(eventsConsumerRef.errorHandlingCalls).toEqual(1);
+  });
+
   it('should be able to gracefully recover when an unexpected error occurs from request scoped', async () => {
     await app.init();
 
