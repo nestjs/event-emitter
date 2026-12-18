@@ -30,6 +30,22 @@ export class EventsProviderConsumer {
     throw new Error('This is a test error');
   }
 
+  @OnEvent('error-handling-suppressed-non-error.provider', {
+    suppressErrors: true,
+  })
+  onErrorHandlingSuppressedNonErrorEvent() {
+    this.errorHandlingCalls++;
+    throw null;
+  }
+
+  @OnEvent('error-handling-suppressed-error-like.provider', {
+    suppressErrors: true,
+  })
+  onErrorHandlingSuppressedErrorLikeEvent() {
+    this.errorHandlingCalls++;
+    throw { message: 'error-like message', stack: 'error-like stack' };
+  }
+
   @OnEvent('error-throwing.provider', { suppressErrors: false })
   onErrorThrowingEvent() {
     throw new Error('This is a test error');
