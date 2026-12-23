@@ -243,8 +243,7 @@ export class EventSubscribersLoader
           if (!(options?.suppressErrors ?? true)) {
             throw e;
           }
-          const error = e as Error;
-          this.logger.error(error.message, error.stack);
+          this.logSuppressedError(e);
           return;
         }
         return this.wrapFunctionInTryCatchBlocks(
@@ -276,6 +275,16 @@ export class EventSubscribersLoader
     return eventPayload.length > 1 ? eventPayload : eventPayload[0];
   }
 
+  /**
+   * A listener can throw any value, not only an Error. Reading message and
+   * stack off a thrown null or undefined would throw again here, so the
+   * error would escape even though suppressErrors is on.
+   */
+  private logSuppressedError(error: unknown) {
+    const e = error as Partial<Error> | null | undefined;
+    this.logger.error(e?.message ?? String(error), e?.stack);
+  }
+
   private async wrapFunctionInTryCatchBlocks(
     instance: Record<string, (...args: unknown[]) => unknown>,
     methodKey: string,
@@ -286,8 +295,7 @@ export class EventSubscribersLoader
       return await instance[methodKey].call(instance, ...args);
     } catch (e) {
       if (options?.suppressErrors ?? true) {
-        const error = e as Error;
-        this.logger.error(error.message, error.stack);
+        this.logSuppressedError(e);
       } else {
         throw e;
       }
