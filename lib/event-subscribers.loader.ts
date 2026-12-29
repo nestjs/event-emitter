@@ -243,8 +243,7 @@ export class EventSubscribersLoader
           if (!(options?.suppressErrors ?? true)) {
             throw e;
           }
-          const error = e as Error;
-          this.logger.error(error.message, error.stack);
+          this.logError(e);
           return;
         }
         return this.wrapFunctionInTryCatchBlocks(
@@ -286,11 +285,20 @@ export class EventSubscribersLoader
       return await instance[methodKey].call(instance, ...args);
     } catch (e) {
       if (options?.suppressErrors ?? true) {
-        const error = e as Error;
-        this.logger.error(error.message, error.stack);
+        this.logError(e);
       } else {
         throw e;
       }
     }
+  }
+
+  private logError(error: unknown) {
+    // Anything can be thrown, not only errors: log other values as they are.
+    if (typeof (error as Error | undefined)?.message === 'string') {
+      const { message, stack } = error as Error;
+      this.logger.error(message, stack);
+      return;
+    }
+    this.logger.error(error);
   }
 }

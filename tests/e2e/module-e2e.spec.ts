@@ -243,6 +243,28 @@ describe('EventEmitterModule - e2e', () => {
     expect(result).toBeTruthy();
   });
 
+  it.each([['a string'], [{ code: 'E_LIMIT' }], [null], [undefined]])(
+    'should log the value as it is when a listener throws %j instead of an error',
+    async value => {
+      await app.init();
+      const errorSpy = vi
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => {});
+
+      try {
+        await expect(
+          app
+            .get(EventEmitter2)
+            .emitAsync('non-error-throwing.provider', value),
+        ).resolves.toBeDefined();
+
+        expect(errorSpy.mock.calls).toEqual([[value]]);
+      } finally {
+        errorSpy.mockRestore();
+      }
+    },
+  );
+
   it('should be able to gracefully recover when an unexpected error occurs from request scoped', async () => {
     await app.init();
 
