@@ -34,4 +34,9 @@ export class EventsProviderConsumer {
   onErrorThrowingEvent() {
     throw new Error('This is a test error');
   }
+
+  @OnEvent('non-error-throwing.provider')
+  onNonErrorThrowingEvent(value: unknown) {
+    throw value;
+  }
 }
